@@ -46,7 +46,15 @@ IDLE_DEBOUNCE="${KOOL_IDLE_POWER_DEBOUNCE:-2}"
 
 conf_sum() { [ -f "$CONF" ] && cksum <"$CONF" || echo none; }
 
-locker_running() { pidof hyprlock swaylock-plugin >/dev/null 2>&1; }
+# Trust Hyprland's own lock state; an orphaned locker process would otherwise
+# defer every reload forever. Fall back to pidof only if hyprctl can't answer.
+locker_running() {
+    case "$(hyprctl locked 2>/dev/null)" in
+        true) return 0 ;;
+        false) return 1 ;;
+    esac
+    pidof hyprlock swaylock-plugin >/dev/null 2>&1
+}
 
 pending=0
 
