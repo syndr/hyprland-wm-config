@@ -30,6 +30,15 @@ min_age="${1:-0}"
 case "$min_age" in ''|*[!0-9]*) exit 1 ;; esac
 shift 2>/dev/null || true
 
+# A locker process is not proof of a lock: the "|| hyprlock" fallback in
+# lock_cmd can leave a hyprlock behind that holds no session lock, and a bare
+# pidof gate then blanks the screen 15s into every pause while in use. Ask
+# Hyprland whether the session is actually locked; only fall back to the
+# process check when hyprctl can't answer.
+case "$(hyprctl locked 2>/dev/null)" in
+    false) exit 1 ;;
+esac
+
 lockers=("$@")
 [ "${#lockers[@]}" -eq 0 ] && lockers=(swaylock-plugin hyprlock)
 
